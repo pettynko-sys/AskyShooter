@@ -101,9 +101,21 @@ h2{font-family:var(--f-display);font-size:20px;letter-spacing:.03em;text-transfo
 .confirm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--accent-soft);border-radius:10px;padding:10px 12px}
 .confirm p{margin:0;flex:1 1 100%}
 .sign{margin-top:12px;margin-bottom:-14px;display:flex;align-items:center;justify-content:flex-end;gap:4px}
-.stamp{width:min(34vw,150px);height:auto;margin:-6px -4px -6px 0;transform:rotate(-15deg);flex:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.18))}
+.stamp{width:min(34vw,150px);height:auto;margin:-6px 0;transform:rotate(-15deg);flex:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.18))}
 .signtxt{display:flex;flex-direction:column;text-align:right;font:700 22px var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--fg);line-height:1.1}
 .signtxt span{font-size:14px;letter-spacing:.16em;color:var(--accent)}
+.iab{margin-top:14px;background:var(--accent-soft);border:1px solid var(--accent);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.iab b{font-size:15px}
+.iab ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:3px}
+.iab .btn{align-self:flex-start}
+.top h1{min-width:0;font-size:clamp(19px,6.2vw,24px)}
+.top .btn{flex:none;padding:8px 10px}
+.cnthead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cnt{display:flex;gap:6px;flex-wrap:wrap}
+.pill{font:500 12px var(--f-body);padding:4px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill b{font:700 13px var(--f-num);color:var(--fg);margin-left:2px}
+.pill.ok{border-color:var(--good)}.pill.ok b{color:var(--good)}
+.pill.todo b{color:var(--bad)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;z-index:20}
 textarea{width:100%;font:13px var(--f-num);padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);min-height:160px}
 </style>
@@ -119,6 +131,7 @@ textarea{width:100%;font:13px var(--f-num);padding:10px;border-radius:8px;border
 </div></header>
 
 <main class="wrap" style="padding-bottom:6px">
+  <div class="iab" id="iab" hidden></div>
   <div id="confirmBox" hidden></div>
   <div id="viewStage"></div>
   <div id="viewRank" hidden></div>
@@ -161,6 +174,11 @@ const f2=x=>isNaN(x)?'—':x.toFixed(2);
 
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,1800)}
 
+function done(st,sid){const r=st.res[sid];return !!(r&&(r.z||r.dq||num(r.t)>0))}
+function cntHtml(){
+  const st=S.stages[S.cur],n=S.shooters.length,d=S.shooters.filter(s=>done(st,s.id)).length;
+  return `<span class="pill">Registrovaní <b>${n}</b></span><span class="pill ${n&&d===n?'ok':'todo'}">Zadané <b>${d}/${n}</b></span>`;
+}
 function renderStage(){
   const st=S.stages[S.cur];
   let h=`<section><div class="label">Názov udalosti ${S.sample?'<span class="badge">ukážka</span>':''}</div>
@@ -170,7 +188,7 @@ function renderStage(){
   h+=`<button class="chip add" id="addStage">+ Stage</button></div>
    <div class="stagebox"><label for="stMax"><b>Max. body Stage ${S.cur+1}</b><span class="hint">Všetky zásahy v A, napr. 25 rán × 5 = 125</span></label>
      <input class="num" id="stMax" inputmode="decimal" placeholder="125" value="${esc(st.max)}"></div></section>
-   <section><div class="label">Strelci · Stage ${S.cur+1}</div>`;
+   <section><div class="cnthead"><div class="label">Strelci · Stage ${S.cur+1}</div><span class="cnt" id="cntBox">${cntHtml()}</span></div>`;
   if(!S.shooters.length)h+=`<p class="hint">Pridaj prvého strelca nižšie.</p>`;
   S.shooters.forEach(sh=>{
     const r=st.res[sh.id]||{},mx=num(st.max),off=r.z||r.dq?' disabled':'';
@@ -209,7 +227,7 @@ function compute(){
 
 function renderRank(){
   const {stages,overall,dqs}=compute();
-  let h=`<section><h2>Celkové poradie</h2><div class="tbl"><table><tr><th></th><th class="n">Strelec</th><th>Body</th><th>%</th></tr>`;
+  let h=`<section><div class="cnthead"><h2>Celkové poradie</h2><span class="cnt"><span class="pill">Registrovaní <b>${S.shooters.length}</b></span></span></div><div class="tbl"><table><tr><th></th><th class="n">Strelec</th><th>Body</th><th>%</th></tr>`;
   overall.forEach((o,k)=>h+=`<tr class="${k===0&&o.pts>0?'first':''}"><td class="pos">${k+1}.</td><td class="n">${esc(o.s.name)}</td><td>${f2(o.pts)}</td><td>${o.pct.toFixed(1)}</td></tr>`);
   dqs.forEach(s=>h+=`<tr class="dqrow"><td class="pos">–</td><td class="n">${esc(s.name)}</td><td colspan="2">DQ</td></tr>`);
   if(!overall.length&&!dqs.length)h+=`<tr><td class="n" colspan="4">Zatiaľ žiadni strelci.</td></tr>`;
@@ -290,6 +308,7 @@ VS.addEventListener('input',e=>{
     const sid=t.closest('.row').dataset.sid;
     st.res[sid]=st.res[sid]||{};st.res[sid][t.dataset.f]=t.value;S.sample=false;
     refreshRows();
+    const cb=document.getElementById('cntBox');if(cb)cb.innerHTML=cntHtml();
   }
   save();
 });
@@ -301,6 +320,19 @@ document.getElementById('viewRank').addEventListener('click',e=>{
   try{navigator.clipboard.writeText(txt).then(()=>toast('Skopírované'),fallback)}catch(err){fallback()}
 });
 
+(function(){
+  const ua=navigator.userAgent||'';
+  if(!/Viber|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Line\/|; wv\)/i.test(ua))return;
+  const app=/Viber/i.test(ua)?'Viberi':/Instagram/i.test(ua)?'Instagrame':/FBAN|FBAV|FB_IAB|FBIOS|Messenger/i.test(ua)?'Messengeri':'inej aplikácii';
+  const ios=/iPhone|iPad|iPod/i.test(ua),br=ios?'Safari':'Chrome';
+  const el=document.getElementById('iab');
+  el.innerHTML=`<b>Aplikácia je otvorená v ${app}</b>
+   <span>Tu sa nedá pridať na plochu a výsledky sa môžu stratiť. Otvor ju v ${br}:</span>
+   <ol><li>ťukni na <b>⋯</b> (tri bodky) vpravo hore, alebo na <b>Zdieľať</b> dole,</li><li>vyber <b>Otvoriť v ${br}</b>,</li><li>tam daj <b>${ios?'Zdieľať → Pridať na plochu':'⋮ → Pridať na plochu'}</b>.</li></ol>
+   <button class="btn ghost" id="iabClose">Rozumiem</button>`;
+  el.hidden=false;
+  document.getElementById('iabClose').onclick=()=>el.hidden=true;
+})();
 document.querySelector('.stamp').src=document.querySelector('.logo').src;
 show('stage');
 if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
